@@ -1,0 +1,483 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartAbsence | Gestion intelligente des absences</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --primary:#2563eb;
+  --dark:#1e293b;
+  --bg:#f5f7fb;
+}
+body {background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--dark)}
+.sidebar {
+  width:250px;position:fixed;top:0;bottom:0;left:0;
+  background:#fff;border-right:1px solid #e8edf4;padding:24px 15px;
+  z-index:10;overflow-y:auto;
+}
+.brand {font-size:23px;font-weight:800;color:var(--primary);margin:0 10px 35px}
+.brand i {margin-right:8px}
+.nav-link {
+  color:#64748b;padding:12px 14px;margin-bottom:6px;
+  border-radius:10px;font-weight:500;cursor:pointer;
+}
+.nav-link:hover,.nav-link.active {background:#eff6ff;color:var(--primary)}
+.main {margin-left:250px;padding:28px 35px}
+.topbar {display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+.card {
+  border:0;border-radius:15px;box-shadow:0 3px 15px rgba(15,23,42,.04);
+}
+.stat-icon {
+  width:45px;height:45px;border-radius:12px;display:grid;
+  place-items:center;font-size:21px;
+}
+.stat-value {font-size:27px;font-weight:750;margin-top:13px}
+.stat-label {color:#64748b;font-size:13px}
+.section {display:none}
+.section.active {display:block}
+.table th {font-size:12px;color:#64748b;font-weight:600}
+.table td {vertical-align:middle;font-size:14px}
+.avatar {
+  width:36px;height:36px;border-radius:50%;background:#dbeafe;
+  color:#2563eb;display:inline-grid;place-items:center;font-weight:bold;
+  margin-right:8px;
+}
+.badge-present {background:#dcfce7;color:#15803d}
+.badge-absent {background:#fee2e2;color:#dc2626}
+.badge-late {background:#fef3c7;color:#b45309}
+.badge-excused {background:#e0e7ff;color:#4338ca}
+.btn-primary {background:var(--primary);border-color:var(--primary)}
+.ai-box {background:linear-gradient(135deg,#eff6ff,#f5f3ff);border:1px solid #dbeafe}
+.form-control,.form-select {border-radius:9px;padding:10px}
+.page-title {font-weight:750;font-size:25px}
+.muted {color:#64748b}
+@media(max-width:850px){
+ .sidebar{width:70px;padding:15px 8px}
+ .brand{font-size:0;margin:8px}
+ .brand i{font-size:25px}
+ .nav-link{font-size:0;text-align:center;padding:13px 5px}
+ .nav-link i{font-size:19px}
+ .main{margin-left:70px;padding:18px 12px}
+ .nav-caption{display:none}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+ <div class="brand"><i class="bi bi-mortarboard-fill"></i>SmartAbsence</div>
+ <div class="small text-secondary px-3 mb-2 nav-caption">MENU PRINCIPAL</div>
+ <a class="nav-link active" onclick="showPage('dashboard',this)"><i class="bi bi-grid me-2"></i><span class="nav-caption">Tableau de bord</span></a>
+ <a class="nav-link" onclick="showPage('students',this)"><i class="bi bi-people me-2"></i><span class="nav-caption">Étudiants</span></a>
+ <a class="nav-link" onclick="showPage('teachers',this)"><i class="bi bi-person-badge me-2"></i><span class="nav-caption">Enseignants</span></a>
+ <a class="nav-link" onclick="showPage('groups',this)"><i class="bi bi-diagram-3 me-2"></i><span class="nav-caption">Groupes</span></a>
+ <a class="nav-link" onclick="showPage('attendance',this)"><i class="bi bi-calendar-check me-2"></i><span class="nav-caption">Présences</span></a>
+ <a class="nav-link" onclick="showPage('justifications',this)"><i class="bi bi-file-earmark-text me-2"></i><span class="nav-caption">Justifications</span></a>
+ <a class="nav-link" onclick="showPage('reports',this)"><i class="bi bi-bar-chart me-2"></i><span class="nav-caption">Rapports</span></a>
+ <a class="nav-link" onclick="showPage('smartai',this)"><i class="bi bi-stars me-2"></i><span class="nav-caption">SmartAI</span></a>
+ <hr>
+ <a class="nav-link" onclick="showPage('settings',this)"><i class="bi bi-gear me-2"></i><span class="nav-caption">Paramètres</span></a>
+</aside>
+
+<main class="main">
+ <header class="topbar">
+  <div>
+   <h5 class="fw-bold mb-1">Administration académique</h5>
+   <small class="muted" id="today"></small>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+   <button class="btn btn-light position-relative"><i class="bi bi-bell fs-5"></i></button>
+   <div class="text-end">
+    <div class="fw-bold small">Administrateur</div>
+    <small class="muted">admin@smartabsence.ma</small>
+   </div>
+   <div class="avatar">A</div>
+  </div>
+ </header>
+
+ <!-- DASHBOARD -->
+ <section id="dashboard" class="section active">
+  <h2 class="page-title">Tableau de bord</h2>
+  <p class="muted mb-4">Bienvenue sur votre espace de gestion académique.</p>
+  <div class="row g-3 mb-4" id="stats"></div>
+  <div class="row g-3">
+   <div class="col-lg-8">
+    <div class="card p-4 h-100">
+     <h6 class="fw-bold mb-3">Évolution des absences</h6>
+     <canvas id="absenceChart" height="110"></canvas>
+    </div>
+   </div>
+   <div class="col-lg-4">
+    <div class="card p-4 h-100">
+     <h6 class="fw-bold mb-3">Répartition des présences</h6>
+     <canvas id="statusChart"></canvas>
+    </div>
+   </div>
+  </div>
+  <div class="card p-4 mt-4">
+   <h6 class="fw-bold mb-3">Activité récente</h6>
+   <div id="recent"></div>
+  </div>
+ </section>
+
+ <!-- STUDENTS -->
+ <section id="students" class="section">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+   <div><h2 class="page-title">Gestion des étudiants</h2><p class="muted">Gérez les inscriptions et les profils.</p></div>
+   <button class="btn btn-primary" onclick="openStudentModal()"><i class="bi bi-plus-lg me-1"></i> Ajouter</button>
+  </div>
+  <div class="card p-3">
+   <div class="d-flex gap-2 mb-3">
+    <input class="form-control" id="studentSearch" placeholder="Rechercher un étudiant..." oninput="renderStudents()">
+    <button class="btn btn-outline-success" onclick="exportCSV()"><i class="bi bi-download"></i> CSV</button>
+   </div>
+   <div class="table-responsive">
+    <table class="table">
+     <thead><tr><th>ÉTUDIANT</th><th>MATRICULE</th><th>EMAIL</th><th>GROUPE</th><th>ACTIONS</th></tr></thead>
+     <tbody id="studentRows"></tbody>
+    </table>
+   </div>
+  </div>
+ </section>
+
+ <!-- TEACHERS -->
+ <section id="teachers" class="section">
+  <h2 class="page-title mb-2">Enseignants</h2>
+  <p class="muted mb-4">Liste des enseignants de l'établissement.</p>
+  <div class="card p-3">
+   <div class="table-responsive">
+    <table class="table"><thead><tr><th>NOM</th><th>SPÉCIALITÉ</th><th>EMAIL</th><th>STATUT</th></tr></thead>
+    <tbody>
+     <tr><td>Ahmed Benali</td><td>Informatique</td><td>ahmed@demo.ma</td><td><span class="badge bg-success">Actif</span></td></tr>
+     <tr><td>Fatima Zahra</td><td>Mathématiques</td><td>fatima@demo.ma</td><td><span class="badge bg-success">Actif</span></td></tr>
+     <tr><td>Youssef Amrani</td><td>Gestion</td><td>youssef@demo.ma</td><td><span class="badge bg-success">Actif</span></td></tr>
+     <tr><td>Salma Idrissi</td><td>Économie</td><td>salma@demo.ma</td><td><span class="badge bg-success">Actif</span></td></tr>
+     <tr><td>Omar Tazi</td><td>Anglais</td><td>omar@demo.ma</td><td><span class="badge bg-success">Actif</span></td></tr>
+    </tbody></table>
+   </div>
+  </div>
+ </section>
+
+ <!-- GROUPS -->
+ <section id="groups" class="section">
+  <h2 class="page-title mb-2">Groupes académiques</h2>
+  <p class="muted mb-4">Consultez les groupes et leurs effectifs.</p>
+  <div class="row g-3">
+   <div class="col-md-4"><div class="card p-4"><i class="bi bi-people fs-3 text-primary"></i><h5 class="mt-3">Groupe GI-1</h5><p class="muted">Génie Informatique</p><h3 id="gi1">10</h3><small class="muted">Étudiants</small></div></div>
+   <div class="col-md-4"><div class="card p-4"><i class="bi bi-people fs-3 text-primary"></i><h5 class="mt-3">Groupe GI-2</h5><p class="muted">Génie Informatique</p><h3>10</h3><small class="muted">Étudiants</small></div></div>
+   <div class="col-md-4"><div class="card p-4"><i class="bi bi-people fs-3 text-primary"></i><h5 class="mt-3">Groupe GE-1</h5><p class="muted">Gestion</p><h3>10</h3><small class="muted">Étudiants</small></div></div>
+  </div>
+ </section>
+
+ <!-- ATTENDANCE -->
+ <section id="attendance" class="section">
+  <h2 class="page-title">Gestion des présences</h2>
+  <p class="muted mb-4">Enregistrez les présences par séance.</p>
+  <div class="card p-4">
+   <div class="row g-3 mb-4">
+    <div class="col-md-4"><label class="form-label">Groupe</label><select class="form-select" id="attGroup"><option>Tous</option><option>GI-1</option><option>GI-2</option><option>GE-1</option></select></div>
+    <div class="col-md-4"><label class="form-label">Matière</label><select class="form-select"><option>Programmation</option><option>Mathématiques</option><option>Gestion</option></select></div>
+    <div class="col-md-4"><label class="form-label">Date</label><input type="date" class="form-control" id="attDate"></div>
+   </div>
+   <div class="table-responsive">
+    <table class="table"><thead><tr><th>ÉTUDIANT</th><th>STATUT</th><th>COMMENTAIRE</th></tr></thead><tbody id="attendanceRows"></tbody></table>
+   </div>
+   <button class="btn btn-primary" onclick="saveAttendance()"><i class="bi bi-check-circle me-1"></i> Enregistrer la séance</button>
+  </div>
+ </section>
+
+ <!-- JUSTIFICATIONS -->
+ <section id="justifications" class="section">
+  <h2 class="page-title mb-2">Justifications d'absence</h2>
+  <p class="muted mb-4">Suivi et traitement des demandes.</p>
+  <div class="card p-3 table-responsive">
+   <table class="table"><thead><tr><th>ÉTUDIANT</th><th>MOTIF</th><th>DATE</th><th>STATUT</th><th>ACTION</th></tr></thead>
+   <tbody id="justificationRows"></tbody></table>
+  </div>
+ </section>
+
+ <!-- REPORTS -->
+ <section id="reports" class="section">
+  <h2 class="page-title">Rapports et statistiques</h2>
+  <p class="muted mb-4">Synthèse des données enregistrées.</p>
+  <div class="card p-4">
+   <h5 class="fw-bold">Rapport global d'assiduité</h5>
+   <div id="reportContent"></div>
+   <button class="btn btn-primary mt-3" onclick="window.print()"><i class="bi bi-printer me-2"></i>Imprimer / PDF</button>
+   <button class="btn btn-outline-success mt-3" onclick="exportCSV()">Exporter CSV</button>
+  </div>
+ </section>
+
+ <!-- SMART AI -->
+ <section id="smartai" class="section">
+  <h2 class="page-title">SmartAI <span class="badge text-bg-primary">Demo</span></h2>
+  <p class="muted mb-4">Assistant intelligent d'analyse de l'assiduité.</p>
+  <div class="card ai-box p-4 mb-4">
+   <h5><i class="bi bi-stars text-primary me-2"></i>Analyse intelligente</h5>
+   <p class="muted">Analyse basée sur les données enregistrées dans cette démonstration.</p>
+   <button class="btn btn-primary" onclick="analyze()">Lancer l'analyse</button>
+   <div id="analysisResult" class="mt-3"></div>
+  </div>
+  <div class="card p-4">
+   <h5 class="fw-bold">Assistant conversationnel</h5>
+   <div id="chat" class="border rounded p-3 my-3" style="min-height:180px">
+    <div class="text-primary mb-2"><b>SmartAI :</b> Bonjour ! Posez une question sur les absences.</div>
+   </div>
+   <div class="input-group">
+    <input class="form-control" id="chatInput" placeholder="Ex : Combien d'étudiants sont absents ?">
+    <button class="btn btn-primary" onclick="askAI()"><i class="bi bi-send"></i></button>
+   </div>
+   <small class="muted mt-2">Mode démonstration : réponses fondées sur les données locales.</small>
+  </div>
+ </section>
+
+ <!-- SETTINGS -->
+ <section id="settings" class="section">
+  <h2 class="page-title">Paramètres</h2>
+  <div class="card p-4 mt-4">
+   <h5>Établissement</h5>
+   <label class="form-label mt-3">Nom de l'établissement</label>
+   <input class="form-control mb-3" id="schoolName" value="SmartAbsence University">
+   <button class="btn btn-primary" onclick="saveSettings()">Enregistrer</button>
+   <hr>
+   <h5>Gestion des données</h5>
+   <p class="muted">Les données de démonstration sont stockées dans ce navigateur.</p>
+   <button class="btn btn-outline-danger" onclick="resetData()">Réinitialiser les données</button>
+  </div>
+ </section>
+
+</main>
+
+<!-- STUDENT MODAL -->
+<div class="modal fade" id="studentModal" tabindex="-1">
+ <div class="modal-dialog">
+  <div class="modal-content">
+   <form id="studentForm">
+    <div class="modal-header"><h5 class="modal-title">Ajouter un étudiant</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+     <label class="form-label">Prénom</label><input class="form-control mb-2" id="firstName" required>
+     <label class="form-label">Nom</label><input class="form-control mb-2" id="lastName" required>
+     <label class="form-label">Matricule</label><input class="form-control mb-2" id="matricule" required>
+     <label class="form-label">Email</label><input type="email" class="form-control mb-2" id="email" required>
+     <label class="form-label">Groupe</label><select class="form-select" id="group"><option>GI-1</option><option>GI-2</option><option>GE-1</option></select>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-primary">Ajouter</button></div>
+   </form>
+  </div>
+ </div>
+</div>
+
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:100">
+ <div id="toast" class="toast"><div class="toast-body" id="toastMessage"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const initialStudents = [
+ ["Sara","Amrani","SA001","sara@demo.ma","GI-1"],
+ ["Yassine","Bennani","SA002","yassine@demo.ma","GI-1"],
+ ["Imane","Tazi","SA003","imane@demo.ma","GI-1"],
+ ["Mehdi","Alaoui","SA004","mehdi@demo.ma","GI-1"],
+ ["Nour","Idrissi","SA005","nour@demo.ma","GI-1"],
+ ["Omar","Fassi","SA006","omar@demo.ma","GI-2"],
+ ["Salma","Karimi","SA007","salma@demo.ma","GI-2"],
+ ["Adam","Berrada","SA008","adam@demo.ma","GI-2"],
+ ["Lina","Mansouri","SA009","lina@demo.ma","GI-2"],
+ ["Amine","Zahraoui","SA010","amine@demo.ma","GE-1"]
+].map((s,i)=>({id:i+1,first:s[0],last:s[1],mat:s[2],email:s[3],group:s[4]}));
+
+let students = JSON.parse(localStorage.getItem("sa_students") || "null") || initialStudents;
+let records = JSON.parse(localStorage.getItem("sa_records") || "null") || [
+ {id:1,student:1,status:"Absent",date:"2026-12-01"},
+ {id:2,student:2,status:"Présent",date:"2026-12-01"},
+ {id:3,student:3,status:"Retard",date:"2026-12-01"},
+ {id:4,student:4,status:"Absent",date:"2026-12-02"},
+ {id:5,student:5,status:"Justifié",date:"2026-12-02"},
+ {id:6,student:6,status:"Absent",date:"2026-12-03"},
+ {id:7,student:7,status:"Présent",date:"2026-12-03"},
+ {id:8,student:8,status:"Absent",date:"2026-12-03"}
+];
+let justifications = JSON.parse(localStorage.getItem("sa_justifications") || "null") || [
+ {student:1,reason:"Certificat médical",date:"2026-12-01",status:"En attente"},
+ {student:4,reason:"Problème familial",date:"2026-12-02",status:"En attente"},
+ {student:6,reason:"Rendez-vous médical",date:"2026-12-03",status:"Approuvée"}
+];
+
+function persist(){
+ localStorage.setItem("sa_students",JSON.stringify(students));
+ localStorage.setItem("sa_records",JSON.stringify(records));
+ localStorage.setItem("sa_justifications",JSON.stringify(justifications));
+}
+function notify(msg){
+ document.getElementById("toastMessage").textContent=msg;
+ bootstrap.Toast.getOrCreateInstance(document.getElementById("toast")).show();
+}
+function showPage(id,link){
+ document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll(".nav-link").forEach(x=>x.classList.remove("active"));
+ link.classList.add("active");
+ if(id==="dashboard") renderDashboard();
+ if(id==="students") renderStudents();
+ if(id==="attendance") renderAttendance();
+ if(id==="justifications") renderJustifications();
+ if(id==="reports") renderReport();
+}
+document.getElementById("today").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+document.getElementById("attDate").value=new Date().toISOString().slice(0,10);
+
+function stats(){
+ const present=records.filter(r=>r.status==="Présent").length;
+ const absent=records.filter(r=>r.status==="Absent").length;
+ const excused=records.filter(r=>r.status==="Justifié").length;
+ const late=records.filter(r=>r.status==="Retard").length;
+ const total=present+absent+excused+late;
+ return {present,absent,excused,late,total,rate:total?Math.round((present+excused+late)/total*100):100};
+}
+function renderDashboard(){
+ const s=stats();
+ const items=[
+ ["Étudiants",students.length,"bi-people","#eff6ff","#2563eb"],
+ ["Enregistrements",s.total,"bi-calendar-check","#f3e8ff","#9333ea"],
+ ["Absences",s.absent,"bi-calendar-x","#fee2e2","#dc2626"],
+ ["Taux d'assiduité",s.rate+"%","bi-graph-up","#dcfce7","#16a34a"]
+ ];
+ document.getElementById("stats").innerHTML=items.map(x=>`
+ <div class="col-6 col-xl-3"><div class="card p-3">
+ <div class="stat-icon" style="background:${x[3]};color:${x[4]}"><i class="bi ${x[2]}"></i></div>
+ <div class="stat-value">${x[1]}</div><div class="stat-label">${x[0]}</div>
+ </div></div>`).join("");
+ document.getElementById("recent").innerHTML=records.slice(-5).reverse().map(r=>{
+ const st=students.find(s=>s.id===r.student);
+ return `<div class="d-flex justify-content-between border-bottom py-2"><span>${st?st.first+" "+st.last:"Étudiant"}</span><span>${r.date} · ${r.status}</span></div>`;
+ }).join("") || "Aucune activité.";
+ renderCharts();
+}
+let charts=[];
+function renderCharts(){
+ charts.forEach(c=>c.destroy());charts=[];
+ const a=document.getElementById("absenceChart");
+ const b=document.getElementById("statusChart");
+ if(!a||!b)return;
+ const months=["Sept.","Oct.","Nov.","Déc."];
+ const monthly=months.map((m,i)=>records.filter(r=>r.status==="Absent"&&new Date(r.date).getMonth()===i+8).length);
+ charts.push(new Chart(a,{type:"line",data:{labels:months,datasets:[{label:"Absences",data:monthly,borderColor:"#2563eb",backgroundColor:"#2563eb22",fill:true,tension:.4}]},options:{responsive:true,plugins:{legend:{display:false}}}}));
+ const s=stats();
+ charts.push(new Chart(b,{type:"doughnut",data:{labels:["Présent","Absent","Retard","Justifié"],datasets:[{data:[s.present,s.absent,s.late,s.excused],backgroundColor:["#16a34a","#dc2626","#f59e0b","#6366f1"]}]},options:{plugins:{legend:{position:"bottom"}}}}));
+}
+function renderStudents(){
+ const q=(document.getElementById("studentSearch")?.value||"").toLowerCase();
+ const list=students.filter(s=>(s.first+" "+s.last+" "+s.mat+" "+s.email).toLowerCase().includes(q));
+ document.getElementById("studentRows").innerHTML=list.map(s=>`
+ <tr><td><span class="avatar">${s.first[0]}</span>${s.first} ${s.last}</td>
+ <td>${s.mat}</td><td>${s.email}</td><td>${s.group}</td>
+ <td><button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${s.id})"><i class="bi bi-trash"></i></button></td></tr>`).join("");
+}
+function openStudentModal(){bootstrap.Modal.getOrCreateInstance(document.getElementById("studentModal")).show();}
+document.getElementById("studentForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const mat=document.getElementById("matricule").value.trim();
+ const email=document.getElementById("email").value.trim();
+ if(students.some(s=>s.mat===mat||s.email.toLowerCase()===email.toLowerCase()))return notify("Matricule ou email déjà utilisé.");
+ students.push({id:Math.max(0,...students.map(s=>s.id))+1,first:firstName.value.trim(),last:lastName.value.trim(),mat,email,group:group.value});
+ persist();renderStudents();e.target.reset();
+ bootstrap.Modal.getInstance(document.getElementById("studentModal")).hide();
+ notify("Étudiant ajouté avec succès !");
+});
+function deleteStudent(id){
+ if(!confirm("Voulez-vous supprimer cet étudiant ?"))return;
+ students=students.filter(s=>s.id!==id);persist();renderStudents();renderDashboard();notify("Étudiant supprimé.");
+}
+function renderAttendance(){
+ document.getElementById("attendanceRows").innerHTML=students.map(s=>`
+ <tr><td>${s.first} ${s.last}</td><td>
+ <select class="form-select form-select-sm att-status" data-id="${s.id}">
+ <option>Présent</option><option>Absent</option><option>Retard</option><option>Justifié</option>
+ </select></td><td><input class="form-control form-control-sm att-comment" data-id="${s.id}" placeholder="Commentaire"></td></tr>`).join("");
+}
+function saveAttendance(){
+ const date=document.getElementById("attDate").value;
+ if(!date)return notify("Veuillez choisir une date.");
+ const groupName=document.getElementById("attGroup").value;
+ const selected=students.filter(s=>groupName==="Tous"||s.group===groupName);
+ const statuses=document.querySelectorAll(".att-status");
+ selected.forEach(s=>{
+ const select=[...statuses].find(x=>Number(x.dataset.id)===s.id);
+ if(!select)return;
+ records=records.filter(r=>!(r.student===s.id&&r.date===date));
+ records.push({id:Date.now()+s.id,student:s.id,status:select.value,date});
+ });
+ persist();renderDashboard();notify("Séance enregistrée avec succès !");
+}
+function renderJustifications(){
+ document.getElementById("justificationRows").innerHTML=justifications.map((j,i)=>{
+ const s=students.find(x=>x.id===j.student);
+ return `<tr><td>${s?s.first+" "+s.last:"Étudiant"}</td><td>${j.reason}</td><td>${j.date}</td>
+ <td>${j.status}</td><td>${j.status==="En attente"?`
+ <button class="btn btn-sm btn-success" onclick="decide(${i},'Approuvée')">Accepter</button>
+ <button class="btn btn-sm btn-danger" onclick="decide(${i},'Refusée')">Refuser</button>`:"—"}</td></tr>`;
+ }).join("");
+}
+function decide(i,status){justifications[i].status=status;persist();renderJustifications();notify("Décision enregistrée.");}
+function renderReport(){
+ const s=stats();
+ document.getElementById("reportContent").innerHTML=`
+ <p>Nombre d'étudiants : <b>${students.length}</b></p>
+ <p>Présences : <b>${s.present}</b></p>
+ <p>Absences non justifiées : <b>${s.absent}</b></p>
+ <p>Absences justifiées : <b>${s.excused}</b></p>
+ <p>Retards : <b>${s.late}</b></p>
+ <h4 class="text-primary mt-3">Taux d'assiduité : ${s.rate}%</h4>`;
+}
+function analyze(){
+ const s=stats();
+ const count={};
+ records.filter(r=>r.status==="Absent").forEach(r=>count[r.student]=(count[r.student]||0)+1);
+ const high=Object.entries(count).filter(x=>x[1]>=2);
+ document.getElementById("analysisResult").innerHTML=`
+ <div class="alert alert-info mt-3">
+ <b>Résultat de l'analyse SmartAI :</b><br>
+ • ${s.absent} absences non justifiées enregistrées.<br>
+ • ${s.excused} absences justifiées.<br>
+ • Taux d'assiduité : ${s.rate}%.<br>
+ • Étudiants avec au moins 2 absences : ${high.length}.<br>
+ <hr>
+ <b>Recommandation :</b> Vérifier les absences répétées et contacter les étudiants concernés pour un suivi pédagogique.
+ <small class="d-block mt-2">Analyse automatique par règles — mode démo.</small>
+ </div>`;
+}
+function askAI(){
+ const input=document.getElementById("chatInput");
+ const q=input.value.trim();if(!q)return;
+ const chat=document.getElementById("chat");
+ const s=stats();
+ let answer="Je peux vous aider à analyser les statistiques d'assiduité. Essayez une autre question.";
+ if(q.toLowerCase().includes("absent"))answer=`Il y a ${s.absent} absences non justifiées dans les données enregistrées.`;
+ else if(q.toLowerCase().includes("étudiant"))answer=`La plateforme contient ${students.length} étudiants.`;
+ else if(q.toLowerCase().includes("taux"))answer=`Le taux d'assiduité calculé est de ${s.rate}%.`;
+ else if(q.toLowerCase().includes("justifi"))answer=`Il y a ${s.excused} absences justifiées.`;
+ else if(q.toLowerCase().includes("retard"))answer=`Il y a ${s.late} retards enregistrés.`;
+ chat.innerHTML+=`<div class="text-end mb-2"><b>Vous :</b> ${escapeHTML(q)}</div><div class="text-primary mb-3"><b>SmartAI :</b> ${answer}</div>`;
+ input.value="";chat.scrollTop=chat.scrollHeight;
+}
+function escapeHTML(str){return str.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function exportCSV(){
+ const rows=[["Matricule","Prénom","Nom","Email","Groupe"],...students.map(s=>[s.mat,s.first,s.last,s.email,s.group])];
+ const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="etudiants.csv";a.click();URL.revokeObjectURL(url);
+}
+function saveSettings(){localStorage.setItem("sa_school",document.getElementById("schoolName").value);notify("Paramètres enregistrés.");}
+function resetData(){
+ if(!confirm("Effacer les données de démonstration ?"))return;
+ localStorage.removeItem("sa_students");localStorage.removeItem("sa_records");localStorage.removeItem("sa_justifications");location.reload();
+}
+persist();renderDashboard();renderStudents();renderJustifications();renderReport();
+</script>
+</body>
+</html>
